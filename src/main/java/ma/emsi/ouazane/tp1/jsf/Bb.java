@@ -1,4 +1,4 @@
-package ma.emsi.ouazne.tp1.jsf;
+package ma.emsi.ouazane.tp1.jsf;
 
 import jakarta.faces.application.FacesMessage;
 import jakarta.faces.context.FacesContext;
@@ -57,6 +57,8 @@ public class Bb implements Serializable {
      */
     @Inject
     private FacesContext facesContext;
+    private String texteReponseJson;
+    private String texteRequeteJson;
 
     /**
      * Obligatoire pour un bean CDI (classe gérée par CDI), s'il y a un autre constructeur.
@@ -105,6 +107,24 @@ public class Bb implements Serializable {
         this.conversation = new StringBuilder(conversation);
     }
 
+    public void setTexteRequeteJson(String texteRequeteJson) {
+        this.texteRequeteJson = texteRequeteJson;
+    }
+
+    public void setTexteReponseJson(String texteReponseJson) {
+        this.texteReponseJson = texteReponseJson ;
+    }
+
+    public String getTexteReponseJson() {
+        return getTexteReponseJson();
+    }
+    public String getTexteRequeteJson() {
+        return getTexteRequeteJson();
+    }
+
+
+
+
     /**
      * Envoie la question au serveur.
      * En attendant de l'envoyer à un LLM, le serveur fait un traitement quelconque, juste pour tester :
@@ -115,32 +135,26 @@ public class Bb implements Serializable {
      */
     public String envoyer() {
         if (question == null || question.isBlank()) {
+            // Erreur ! Le formulaire va être réaffiché en réponse à la requête POST, avec un message d'erreur.
             FacesMessage message = new FacesMessage(FacesMessage.SEVERITY_ERROR,
                     "Texte question vide", "Il manque le texte de la question");
             facesContext.addMessage(null, message);
             return null;
         }
-
+        // Entourer la réponse avec "||".
+        this.reponse = "||";
+        // Si la conversation n'a pas encore commencé, ajouter le rôle système au début de la réponse
         if (this.conversation.isEmpty()) {
-            this.reponse = "== " + roleSysteme.toUpperCase(Locale.FRENCH) + " ==\n";
+            // Ajouter le rôle système au début de la réponse
+            this.reponse += roleSysteme.toUpperCase(Locale.FRENCH) + "\n";
+            // Invalide le bouton pour changer le rôle système
             this.roleSystemeChangeable = false;
-        } else {
-            this.reponse = "";
         }
-
-        // Traitement personnalisé : réponse motivante
-        if (question.toLowerCase(Locale.FRENCH).contains("travail")) {
-            this.reponse += "Reste motivé ! Chaque petit progrès compte 💪";
-        } else if (question.toLowerCase(Locale.FRENCH).contains("étude")) {
-            this.reponse += "Continue à apprendre, tu es sur la bonne voie 📚";
-        } else {
-            this.reponse += "Bonne question ! Garde ton énergie positive ✨";
-        }
-
+        this.reponse += question.toLowerCase(Locale.FRENCH) + "||";
+        // La conversation contient l'historique des questions-réponses depuis le début.
         afficherConversation();
         return null;
     }
-
 
     /**
      * Pour un nouveau chat.
