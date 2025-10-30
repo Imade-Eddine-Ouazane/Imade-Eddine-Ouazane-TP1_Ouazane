@@ -6,6 +6,8 @@ import jakarta.faces.model.SelectItem;
 import jakarta.faces.view.ViewScoped;
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
+import ma.emsi.ouazane.tp1.llm.JsonUtilPourGemini;
+import ma.emsi.ouazane.tp1.llm.LlmInteraction;
 
 import java.io.Serializable;
 import java.util.ArrayList;
@@ -62,6 +64,8 @@ public class Bb implements Serializable {
     private FacesContext facesContext;
     private String texteReponseJson;
     private String texteRequeteJson;
+    @Inject
+    private JsonUtilPourGemini jsonUtilPourGemini;
 
     /**
      * Obligatoire pour un bean CDI (classe gérée par CDI), s'il y a un autre constructeur.
@@ -163,7 +167,22 @@ public class Bb implements Serializable {
             // Invalide le bouton pour changer le rôle système
             this.roleSystemeChangeable = false;
         }
+
         this.reponse += question.toLowerCase(Locale.FRENCH) + "||";
+
+        try {
+            LlmInteraction interaction = jsonUtilPourGemini.envoyerRequete(question);
+            this.reponse = interaction.reponseExtraite();
+            this.texteRequeteJson = interaction.requeteJson();
+            this.texteReponseJson = interaction.reponseJson();
+        } catch (Exception e) {
+            FacesMessage message =
+                    new FacesMessage(FacesMessage.SEVERITY_ERROR,
+                            "Problème de connexion avec l'API du LLM",
+                            "Problème de connexion avec l'API du LLM" + e.getMessage());
+            facesContext.addMessage(null, message);
+        }
+
         // La conversation contient l'historique des questions-réponses depuis le début.
         afficherConversation();
         return null;
